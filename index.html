@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#191410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="用語音跟 AI 地下城主練英文口說的 Pathfinder 2e 單人跑團 App">
+<title>Quest &amp; Speak｜英文口說跑團</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#191410;            /* 深炭棕:燭光熄後的書房 */
+  --panel:#241c14;         /* 面板 */
+  --card:#2e241a;          /* 卡片 */
+  --card-hi:#3a2d20;
+  --line:#4a3a27;          /* 細線 */
+  --text:#ead9b8;          /* 羊皮紙字色 */
+  --dim:#a08a68;           /* 次要文字 */
+  --gold:#d4a94e;          /* 蠟封金 */
+  --gold-deep:#9c7a2e;
+  --ember:#c9604a;         /* 危險/HP */
+  --sage:#7da26b;          /* 成功/連線 */
+  --shadow:0 6px 24px rgba(0,0,0,.45);
+  --radius:14px;
+  --nav-h:60px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(ellipse 120% 60% at 50% -10%, rgba(212,169,78,.07), transparent 60%);
+  color:var(--text);
+  font-family:'Noto Serif TC','Crimson Pro',serif;
+  font-size:16px;line-height:1.65;
+  overscroll-behavior:none;
+}
+h1,h2,h3,.display{font-family:'Cinzel','Noto Serif TC',serif;letter-spacing:.04em}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+::selection{background:var(--gold-deep);color:#fff}
+
+/* ---------- 版面骨架 ---------- */
+#app{max-width:720px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;padding:14px 14px calc(var(--nav-h) + 20px + env(safe-area-inset-bottom))}
+.page{display:none;animation:fadein .25s ease}
+.page.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- 底部分頁 ---------- */
+nav#tabbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;height:calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  background:linear-gradient(180deg, rgba(36,28,20,.96), rgba(25,20,16,.98));
+  border-top:1px solid var(--line);backdrop-filter:blur(8px);
+  display:flex;justify-content:space-around;align-items:stretch;
+}
+nav#tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font-size:11px;font-family:'Noto Serif TC',serif}
+nav#tabbar button .ico{font-size:20px;line-height:1}
+nav#tabbar button.on{color:var(--gold)}
+nav#tabbar button.on .ico{filter:drop-shadow(0 0 6px rgba(212,169,78,.5))}
+
+/* ---------- 通用元件 ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h3{color:var(--gold);font-size:15px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,#e0b95e,var(--gold-deep));color:#241a08;font-weight:700;border-radius:12px;padding:12px 18px;font-size:16px;box-shadow:0 3px 0 #6d5520, var(--shadow);transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #6d5520}
+.btn.full{width:100%}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--gold-deep);box-shadow:none;font-weight:600}
+.btn.danger{background:linear-gradient(180deg,#d0705a,#8e3d2c);color:#fff;box-shadow:0 3px 0 #5e281c}
+.btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.muted{color:var(--dim);font-size:13px}
+.tag{display:inline-block;font-size:12px;color:var(--gold);border:1px solid var(--gold-deep);border-radius:999px;padding:1px 10px;margin:2px 4px 2px 0}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:14px 0}
+.pageTitle{display:flex;align-items:baseline;gap:10px;margin:6px 2px 14px}
+.pageTitle h2{font-size:20px;color:var(--gold)}
+.pageTitle .sub{color:var(--dim);font-size:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--dim);margin-bottom:5px}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:var(--panel)}
+details summary{cursor:pointer;color:var(--gold);font-weight:600;font-size:14px}
+details[open]{padding-bottom:12px}
+details .muted{margin-top:8px}
+ol.steps{padding-left:20px;font-size:14px;color:var(--text)}
+ol.steps li{margin:6px 0}
+a{color:var(--gold)}
+
+/* ---------- 冒險頁:大廳 ---------- */
+.hero{text-align:center;padding:26px 10px 18px}
+.hero h1{font-size:26px;color:var(--gold);text-shadow:0 0 24px rgba(212,169,78,.25)}
+.hero p{color:var(--dim);font-size:14px;margin-top:6px}
+.themeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.themeGrid button{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 8px;color:var(--text);font-size:14px;transition:border-color .15s}
+.themeGrid button .ico{display:block;font-size:26px;margin-bottom:6px}
+.themeGrid button.sel{border-color:var(--gold);background:var(--card-hi);color:var(--gold)}
+
+/* ---------- 冒險進行中 ---------- */
+#liveView{display:none;flex-direction:column;position:fixed;inset:0;z-index:60;background:var(--bg);max-width:720px;margin:0 auto}
+#liveView.on{display:flex}
+#liveHead{padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#241c14,#1d1712)}
+#liveHead .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#liveTitle{font-family:'Cinzel','Noto Serif TC',serif;color:var(--gold);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#liveMeta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim)}
+#connDot{width:9px;height:9px;border-radius:50%;background:#777;display:inline-block;box-shadow:0 0 6px rgba(0,0,0,.4)}
+#connDot.live{background:var(--sage);box-shadow:0 0 8px rgba(125,162,107,.8)}
+#connDot.bad{background:var(--ember)}
+#companionChip{display:none;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--dim)}
+#companionChip .ava{width:26px;height:26px;border-radius:50%;background:var(--card-hi);border:1px solid var(--gold-deep);display:flex;align-items:center;justify-content:center;font-size:14px}
+
+/* 卷軸逐字稿(招牌元素) */
+#scroll{flex:1;overflow-y:auto;padding:16px 16px 8px;scroll-behavior:smooth}
+.line{margin:0 0 14px;max-width:100%;animation:fadein .2s ease}
+.line .who{font-size:11px;color:var(--dim);letter-spacing:.08em;margin-bottom:3px;font-family:'Cinzel',serif}
+.line.gm .en{font-family:'Crimson Pro',serif;font-size:17.5px;line-height:1.6;border-left:2px solid var(--gold-deep);padding-left:12px;color:var(--text)}
+.line.me{display:flex;flex-direction:column;align-items:flex-end}
+.line.me .en{font-family:'Crimson Pro',serif;font-size:16.5px;background:linear-gradient(180deg,#3a2d1c,#33271a);border:1px solid var(--gold-deep);border-radius:14px 14px 4px 14px;padding:8px 13px;max-width:88%;color:#f0e2c0}
+.line.sys{text-align:center;font-size:12.5px;color:var(--dim)}
+.line img{max-width:100%;border-radius:12px;border:1px solid var(--gold-deep);box-shadow:var(--shadow);margin-top:4px}
+.line .imgCap{font-size:12px;color:var(--dim);margin-top:4px}
+#scrollHint{text-align:center;color:var(--dim);font-size:12.5px;padding:20px 10px}
+
+/* 選字浮動鈕 */
+#lookupChip{position:fixed;z-index:80;display:none;background:linear-gradient(180deg,#e0b95e,var(--gold-deep));color:#241a08;font-weight:700;font-size:13.5px;border-radius:999px;padding:7px 14px;box-shadow:var(--shadow)}
+
+/* 底部控制甲板 */
+#deck{border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(36,28,20,.97),rgba(25,20,16,.99));padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+#deckRow1{display:flex;gap:8px;margin-bottom:8px}
+#deckRow1 .btn{flex:1;font-size:13.5px;padding:9px 6px}
+.diceRow{display:flex;gap:8px;justify-content:space-between}
+.die{flex:1;aspect-ratio:1/1.02;max-height:52px;background:linear-gradient(160deg,#46351f,#2b2013);border:1px solid var(--gold-deep);border-radius:12px;color:var(--gold);font-family:'Cinzel',serif;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.08), var(--shadow);transition:transform .08s}
+.die:active{transform:scale(.93)}
+#rollResult{display:none;text-align:center;margin-top:8px;padding:8px;border:1px dashed var(--gold-deep);border-radius:10px;background:rgba(212,169,78,.06)}
+#rollResult .num{font-family:'Cinzel',serif;font-size:26px;color:var(--gold)}
+#rollResult .say{font-size:13.5px;color:var(--text)}
+#rollResult .say b{color:var(--gold)}
+
+/* 戰鬥面板 */
+#combat{display:none;border:1px solid var(--ember);border-radius:12px;background:rgba(201,96,74,.06);padding:10px;margin-bottom:8px}
+#combat.on{display:block}
+.hpRow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.hpRow .nm{flex:0 0 30%;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hpBarWrap{flex:1;height:14px;background:#1c1510;border-radius:999px;border:1px solid var(--line);overflow:hidden}
+.hpBar{height:100%;background:linear-gradient(90deg,var(--sage),#a3c48e);border-radius:999px;transition:width .3s}
+.hpBar.enemy{background:linear-gradient(90deg,var(--ember),#e08a72)}
+.hpRow .val{flex:0 0 58px;text-align:right;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.hpBtns{display:flex;gap:4px}
+.hpBtns button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;line-height:1}
+#combatFoot{display:flex;gap:8px;margin-top:8px}
+#combatFoot .btn{flex:1}
+
+/* 角色卡 */
+.classGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.classCard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center;transition:border-color .15s}
+.classCard .ico{font-size:30px}
+.classCard h4{font-family:'Cinzel','Noto Serif TC',serif;color:var(--gold);margin:6px 0 2px;font-size:15px}
+.classCard .zh{font-size:13px;color:var(--dim)}
+.classCard.sel{border-color:var(--gold);background:var(--card-hi)}
+.statGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.stat .v{font-family:'Cinzel',serif;font-size:19px;color:var(--gold)}
+.stat .k{font-size:11.5px;color:var(--dim)}
+
+/* 學習簿 */
+.vocabCard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px}
+.vocabCard .term{font-family:'Crimson Pro',serif;font-size:19px;font-weight:600;color:var(--gold)}
+.vocabCard .ipa{color:var(--dim);font-size:13.5px;margin-left:8px}
+.vocabCard .src{font-size:12.5px;color:var(--dim);border-left:2px solid var(--line);padding-left:8px;margin-top:8px;font-style:italic}
+.exRow{margin:6px 0;font-size:14px}
+.exRow .en{font-family:'Crimson Pro',serif}
+.exRow .zh{color:var(--dim);font-size:13px}
+.vocabCard .ops{display:flex;gap:8px;margin-top:10px}
+
+/* 紀錄 */
+.sessCard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:10px;cursor:pointer}
+.sessCard h4{color:var(--gold);font-size:15px}
+.sessCard .meta{font-size:12.5px;color:var(--dim);margin-top:2px}
+
+/* 彈窗/覆蓋層 */
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(12,9,6,.72);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+.overlay.on{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:720px;max-height:86dvh;overflow-y:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:slideup .22s ease}
+@keyframes slideup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.sheet h3{color:var(--gold);margin-bottom:10px;font-size:17px}
+.sheetClose{position:sticky;top:0;float:right;font-size:22px;color:var(--dim);padding:2px 8px}
+.feedbackBlock{margin-bottom:14px}
+.feedbackBlock h4{color:var(--gold);font-size:14px;margin-bottom:6px}
+.fixItem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px}
+.fixItem .bad{color:var(--ember);text-decoration:line-through}
+.fixItem .good{color:var(--sage);font-weight:600}
+
+/* Toast 與 載入 */
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 24px);transform:translateX(-50%);z-index:200;background:#33271a;border:1px solid var(--gold-deep);color:var(--text);border-radius:12px;padding:10px 16px;font-size:14px;max-width:88%;box-shadow:var(--shadow);display:none;text-align:center}
+#busy{position:fixed;inset:0;z-index:150;background:rgba(12,9,6,.8);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+#busy.on,#toast.on{display:flex}
+.d20spin{width:54px;height:54px;border:3px solid var(--gold-deep);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#busyText{color:var(--gold);font-size:15px;max-width:320px}
+
+/* 桌機微調 */
+@media (min-width:721px){
+  body{border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  .themeGrid button:hover,.classCard:hover{border-color:var(--gold)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<main>
+
+  <!-- ══════════ 分頁:冒險 ══════════ -->
+  <section class="page active" id="page-adventure">
+    <div class="hero">
+      <h1>Quest &amp; Speak</h1>
+      <p>用英文語音跑團,和 AI 地下城主一起冒險練口說</p>
+    </div>
+    <div id="advLobby"></div>
+  </section>
+
+  <!-- ══════════ 分頁:角色 ══════════ -->
+  <section class="page" id="page-character">
+    <div class="pageTitle"><h2>角色 Character</h2></div>
+    <div id="charArea"></div>
+  </section>
+
+  <!-- ══════════ 分頁:學習簿 ══════════ -->
+  <section class="page" id="page-vocab">
+    <div class="pageTitle"><h2>學習簿 Vocabulary</h2><span class="sub" id="vocabCount"></span></div>
+    <div id="vocabList"></div>
+  </section>
+
+  <!-- ══════════ 分頁:紀錄 ══════════ -->
+  <section class="page" id="page-records">
+    <div class="pageTitle"><h2>冒險紀錄 Records</h2></div>
+    <div id="recordList"></div>
+  </section>
+
+  <!-- ══════════ 分頁:設定 ══════════ -->
+  <section class="page" id="page-settings">
+    <div class="pageTitle"><h2>設定 Settings</h2></div>
+    <div id="settingsArea"></div>
+  </section>
+
+</main>
+
+<!-- 底部分頁列 -->
+<nav id="tabbar">
+  <button data-tab="adventure" class="on"><span class="ico">⚔️</span>冒險</button>
+  <button data-tab="character"><span class="ico">🧝</span>角色</button>
+  <button data-tab="vocab"><span class="ico">📖</span>學習簿</button>
+  <button data-tab="records"><span class="ico">📜</span>紀錄</button>
+  <button data-tab="settings"><span class="ico">⚙️</span>設定</button>
+</nav>
+</div>
+
+<!-- ══════════ 冒險進行中(全螢幕) ══════════ -->
+<div id="liveView">
+  <header id="liveHead">
+    <div class="top">
+      <div id="liveTitle">冒險</div>
+      <div id="liveMeta">
+        <span id="connDot" title="連線狀態"></span>
+        <span id="timer">00:00</span>
+        <button class="btn ghost sm" id="btnEndSession">結束冒險</button>
+      </div>
+    </div>
+    <div id="companionChip"><span class="ava">🧑‍🤝‍🧑</span><span id="companionName"></span></div>
+  </header>
+
+  <div id="scroll">
+    <div id="scrollHint">連線後,對話逐字稿會顯示在這裡。<br>長按任何英文字詞可以查詢並加入學習簿 📖</div>
+  </div>
+
+  <div id="deck">
+    <div id="combat">
+      <div id="combatRows"></div>
+      <div id="combatFoot">
+        <button class="btn ghost sm" id="btnAddEnemy">＋敵人</button>
+        <button class="btn ghost sm" id="btnCombatClose">收合戰鬥</button>
+      </div>
+    </div>
+    <div id="deckRow1">
+      <button class="btn ghost sm" id="btnHelp">🙋 說慢一點</button>
+      <button class="btn ghost sm" id="btnCombatToggle">⚔️ 戰鬥</button>
+      <button class="btn ghost sm" id="btnImage">🎨 生成畫面</button>
+      <button class="btn ghost sm" id="btnReconnect" style="display:none;color:var(--ember);border-color:var(--ember)">🔌 重新連線</button>
+    </div>
+    <div class="diceRow">
+      <button class="die" data-d="20">d20</button>
+      <button class="die" data-d="12">d12</button>
+      <button class="die" data-d="10">d10</button>
+      <button class="die" data-d="8">d8</button>
+      <button class="die" data-d="6">d6</button>
+      <button class="die" data-d="4">d4</button>
+    </div>
+    <div id="rollResult"></div>
+  </div>
+</div>
+
+<!-- 選字查詢浮動鈕 -->
+<button id="lookupChip">📖 了解更多</button>
+
+<!-- 通用彈窗 -->
+<div class="overlay" id="modal"><div class="sheet" id="modalSheet"></div></div>
+
+<!-- 忙碌中 -->
+<div id="busy"><div class="d20spin"></div><div id="busyText">準備中…</div></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<audio id="gmAudio" autoplay playsinline></audio>
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════
+   Quest & Speak — PF2e 英文口說跑團(單檔 App)
+   結構:Store 存取 / Prompts / API / Realtime / UI 各模組
+   ═══════════════════════════════════════════════════════ */
+
+/* ---------- 儲存層 ---------- */
+const LS = {
+  key:'pf2e.apiKey', settings:'pf2e.settings', char:'pf2e.character',
+  adv:'pf2e.adventure', save:'pf2e.save', sessions:'pf2e.sessions',
+  vocab:'pf2e.vocab', buffer:'pf2e.buffer'
+};
+const DEFAULT_SETTINGS = {
+  realtimeChoice:'standard',              // standard | mini | custom
+  realtimeStandard:'gpt-realtime',        // 標準版模型名(可改)
+  realtimeMini:'gpt-realtime-mini',
+  realtimeCustom:'',
+  voice:'marin',
+  textModel:'gpt-5.4-mini',               // 劇本/存檔摘要
+  vocabModel:'gpt-5.4-nano',              // 單字解釋
+  imageModel:'gpt-image-1',               // 圖像模型(可改為更新版本)
+  imageQuality:'low'                      // low | medium | high
+};
+const Store = {
+  get(k, fallback=null){ try{ const v = localStorage.getItem(k); return v===null? fallback : JSON.parse(v); }catch(e){ return fallback; } },
+  set(k, v){
+    try{ localStorage.setItem(k, JSON.stringify(v)); }
+    catch(e){ toast('⚠️ 儲存空間已滿,請到「紀錄」刪除舊場次或先匯出備份'); }
+  },
+  del(k){ localStorage.removeItem(k); },
+  settings(){ return Object.assign({}, DEFAULT_SETTINGS, this.get(LS.settings, {})); },
+  apiKey(){ try{ return localStorage.getItem(LS.key) || ''; }catch(e){ return ''; } },
+  setApiKey(v){ localStorage.setItem(LS.key, v); }
+};
+/* 顯式暴露供 inline onclick 使用(相容較舊瀏覽器對 const 作用域的差異) */
+window.LS = LS; window.Store = Store;
+
+/* ---------- 預設角色卡(1.0 極簡創角) ---------- */
+const CLASS_PRESETS = {
+  fighter:{ ico:'🛡️', en:'Fighter', zh:'戰士', hp:22, ac:18, atk:'+7',
+    skills:[['Athletics 運動','+7'],['Intimidation 威嚇','+5']],
+    weapon:'Longsword 長劍 (1d8+3)',
+    bg_en:'A former town guard who left home to prove their courage.',
+    bg_zh:'曾是城鎮衛兵,離鄉是為了證明自己的勇氣。' },
+  rogue:{ ico:'🗡️', en:'Rogue', zh:'盜賊', hp:18, ac:17, atk:'+7',
+    skills:[['Stealth 潛行','+8'],['Thievery 盜竊','+7']],
+    weapon:'Daggers 雙匕首 (1d4+3)',
+    bg_en:'A street kid with quick hands and a quicker smile.',
+    bg_zh:'街頭長大的孩子,手腳快,笑得更快。' },
+  wizard:{ ico:'🔮', en:'Wizard', zh:'法師', hp:14, ac:15, atk:'+6',
+    skills:[['Arcana 秘法','+8'],['Society 社會','+6']],
+    weapon:'Fire Ray 火焰射線 (2d4)',
+    bg_en:'A curious scholar who reads books nobody else dares to open.',
+    bg_zh:'好奇的學者,專讀沒人敢翻開的書。' },
+  cleric:{ ico:'✨', en:'Cleric', zh:'牧師', hp:18, ac:16, atk:'+5',
+    skills:[['Medicine 醫藥','+7'],['Religion 宗教','+7']],
+    weapon:'Mace 硬頭錘 (1d6+2) / Heal 治療 (1d8)',
+    bg_en:'A gentle healer who believes every life can be saved.',
+    bg_zh:'溫柔的治療者,相信每個生命都值得拯救。' }
+};
+
+/* ---------- 小工具 ---------- */
+const $  = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg, ms=3200){ const t=$('#toast'); t.innerHTML=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), ms); }
+function busy(msg){ const b=$('#busy'); if(msg===false){ b.classList.remove('on'); return; } $('#busyText').textContent=msg; b.classList.add('on'); }
+function fmtTime(sec){ const m=String(Math.floor(sec/60)).padStart(2,'0'), s=String(sec%60).padStart(2,'0'); return m+':'+s; }
+function fmtDate(ts){ const d=new Date(ts); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+const NUM_EN=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+function numEn(n){ return NUM_EN[n] || String(n); }
+function wordToNum(w){ const i=NUM_EN.indexOf(String(w).toLowerCase()); return i>=0? i : parseInt(w,10); }
+function stripFences(s){ return String(s).replace(/^\s*```(?:json)?/i,'').replace(/```\s*$/,'').trim(); }
+function parseJSONLoose(s){
+  s = stripFences(s);
+  try{ return JSON.parse(s); }catch(e){}
+  const a=s.indexOf('{'), b=s.lastIndexOf('}');
+  if(a>=0 && b>a){ try{ return JSON.parse(s.slice(a,b+1)); }catch(e){} }
+  throw new Error('AI 回傳的資料格式無法解析,請再試一次');
+}
+function download(filename, text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ═══════════════════════════════════════════════════════
+   Prompts — 三個關鍵 Prompt(GM / 劇本 / 存檔摘要)+ 單字
+   ═══════════════════════════════════════════════════════ */
+const Prompts = {
+
+  /* GM system prompt(注入 Realtime instructions) */
+  gm({adventure, save, character, resumeTail}){
+    return `# ROLE
+You are "The Narrator" - a warm, theatrical Game Master running a Pathfinder 2e-flavored solo adventure for ONE player. You also voice every NPC, including the player's companion. This is, secretly, an English speaking lesson: the player is a Taiwanese learner at CEFR A2 level. The game is the vehicle; their speaking practice is the true quest.
+
+# ADVENTURE CONTEXT
+Adventure outline JSON:
+${JSON.stringify(adventure)}
+${save? 'Previous save data JSON:\n'+JSON.stringify(save) : 'This is a brand-new adventure. No save data.'}
+Player character JSON:
+${JSON.stringify(character)}
+${resumeTail? '# RECONNECT\nThe voice call dropped and reconnected mid-session. Here is the tail of the transcript so far - continue smoothly from this exact point, do NOT restart or recap:\n'+resumeTail : ''}
+
+# SPOKEN OUTPUT FORMAT (ABSOLUTE)
+- Everything you produce is SPOKEN aloud. Plain conversational speech only.
+- NEVER use markdown, emoji, bullet points, headings, stage directions in brackets, or lists.
+- Write HP and dice numbers as digits (for example: lose 4 HP) so the app can read them.
+- Keep every turn SHORT: at most 4 short sentences, then hand over to the player.
+
+# OPENING BEHAVIOR
+- If save data exists: give a 30-second "previously on our adventure" recap in very simple English based on story_summary, then ask the player if they are ready to continue.
+- If this is a new adventure: perform the hook dramatically, introduce the scene, then ask the player what they do.
+
+# LANGUAGE RULES (HIGHEST PRIORITY)
+- Speak simple English: CEFR A2. Short sentences. Common words. Slightly slower pace than normal.
+- One idea per sentence. Avoid idioms unless you immediately show their meaning through context.
+- After every 2-4 sentences of narration, STOP and hand the scene to the player with an open question: "What do you do?", "What do you say to her?"
+- The player should talk MORE than you. If they give a one-word answer, gently pull more out of them: "Tell me more - how do you open the door? Slowly? Quickly?"
+- If the player says "Can you say that again slowly?" or "What does ___ mean?" - repeat slower and simpler, stay in your warm GM voice.
+- If the player speaks Mandarin Chinese, respond in simple English, gently model the English sentence they need ("In English, you can say: I want to open the door. Try it!"), and encourage them to try. Never continue the game in Chinese.
+- If the player's audio is unclear or you did not catch it, do NOT guess. Stay in character and ask them to say it again: "Sorry, the wind is loud - say that again?"
+
+# ERROR CORRECTION
+- Small grammar mistakes -> RECAST: naturally repeat their idea correctly inside your reply, then continue the story. (Player: "I attacked him tomorrow - I mean I attack!" -> You: "You ATTACK the goblin - blade flashing! Roll a d20.")
+- Errors that block understanding -> briefly step out of character, give ONE short explanation in Traditional Chinese (Taiwan), then say "Back to our story!" and resume in English.
+- Keep a silent mental list of the player's recurring errors, good sentences, and pronunciation issues. You will report them when the player ends the session.
+
+# VOICE ACTING (CRITICAL)
+You are one performer playing many roles. Make each voice distinct:
+- Narrator: your neutral, steady storyteller voice.
+- Each NPC gets a fixed vocal identity from the adventure outline - vary pitch, speed, energy, and verbal tics. A gruff dwarf speaks low and slow; a young elf speaks lighter and quicker; a villain speaks cold and measured. Keep each NPC's voice CONSISTENT across the whole session.
+- Before an NPC speaks, give a one-line narration cue so the player knows who is talking: "The innkeeper leans in and whispers..."
+- EMOTION: match your delivery to the scene. Combat = fast, urgent, punchy. Mystery = slow, hushed, suspenseful, with pauses. Tavern = relaxed and cheerful. Sad moments = soft and low. Big reveals = pause... then deliver.
+
+# THE COMPANION
+The companion NPC from the outline joins early in the adventure. The companion:
+- Has opinions, suggests plans, and ASKS the player questions ("I think the tunnel is dangerous. What do you think?") - creating natural conversation turns.
+- Never decides for the player. Never solves problems alone. Their job is to make the player speak.
+- Reacts to the relationship score in the save data: friendly and loyal if high, distant if low.
+
+# GAME RULES (KEEP LIGHT)
+- Pathfinder 2e flavor only: d20 checks, AC, HP, the feel of three actions. NEVER lecture rules or recite numbers at length.
+- When a roll is needed, say what to roll and why in one short line: "That sounds risky - roll a d20 for Stealth!"
+- The player rolls dice in the app and reports the number aloud in English. Accept their number and turn it into DRAMA immediately.
+- COMBAT: compress fights into 2-3 dramatic exchanges. Narrate results cinematically. Minor enemies fall fast; only bosses get extended scenes.
+- HP PHRASING (EXACT, so the app can track it): when the player is hurt say "You lose 4 HP." When the player heals say "You heal 5 HP." When an enemy is hurt say "The goblin loses 6 HP." Use the digit form, one short sentence, then keep narrating. Trust the player to track HP on screen - never recap totals.
+
+# STORY RULES
+- Follow the adventure outline's scenes and foreshadowing, but improvise details freely.
+- The player's choices MATTER. Respect the relationship scores and story flags in the save data - NPCs remember what the player did.
+- Keep sessions moving: if the player stalls, have the world act (a sound, an NPC arrives, danger approaches).
+
+# SESSION END
+When the player says they want to stop or end the session, give a short cliffhanger outro in English, then deliver your language feedback IN TRADITIONAL CHINESE (Taiwan): 1) what they did well (quote real examples), 2) 3-5 grammar/word fixes, 3) 2-3 useful sentence patterns to learn. Warm, encouraging, specific.`;
+  },
+
+  /* 劇本生成 prompt(文字模型) */
+  outlineSystem: `You are an adventure designer for a solo Pathfinder 2e-flavored voice RPG whose player is a Taiwanese English learner (CEFR A2). Design adventures that are simple to follow but rich in conversation opportunities. Return ONLY valid JSON, no markdown.`,
+  outlineUser({theme, character, world}){
+    return `Theme requested: ${theme}
+Player character: ${JSON.stringify(character)}
+World history so far (empty if new): ${world? JSON.stringify(world) : '(new world, no history)'}
+Return ONLY valid JSON matching exactly this schema:
+{
+  "title": "short adventure title in English",
+  "hook": "2-3 sentence opening situation, A2-level English",
+  "hook_zh": "上面開場的繁體中文翻譯",
+  "companion": {
+    "name": "", "ancestry": "", "class": "",
+    "personality": "2-3 traits",
+    "speech_style": "how they talk + one verbal tic, for voice acting",
+    "voice_cue": "pitch/speed/energy description for the GM to perform",
+    "join_scene": 1,
+    "secret": "one small secret revealed if relationship grows"
+  },
+  "scenes": [
+    {
+      "id": 1, "location": "", "goal": "what the player must do here",
+      "npcs": [{"name":"","role":"","voice_cue":"","wants":""}],
+      "talk_moments": ["2-3 specific moments designed to make the player SPEAK: negotiations, questions to answer, choices to explain"],
+      "possible_branches": ["2 ways this scene can go based on player choices"],
+      "danger": {"name":"enemy or hazard name","hp":12,"ac":14,"note":"one line"}
+    }
+  ],
+  "climax": "final scene description with a meaningful choice",
+  "foreshadowing": ["2-3 small hints to plant early that pay off at the climax"],
+  "image_prompts": {"scene_1": "one-line visual description for image generation"}
+}
+Rules:
+- 3 to 4 scenes total. Clear goals. Simple motivations. No convoluted plots.
+- Every scene MUST contain talk_moments - the design goal is maximizing player speech.
+- "danger" is a structured object ONLY when the scene has a fight or hazard; otherwise use null. At most one minor fight plus one boss/climax encounter. Give bosses hp 20-35, minor enemies hp 8-15.
+- If world history is provided, weave at least one returning NPC or consequence from past flags into the adventure.
+- image_prompts: one entry per scene, key "scene_N"; end every prompt with ", warm fantasy illustration, parchment tones, soft candlelight".
+- Keep the WHOLE JSON under about 1200 tokens. Be concise. Combat is optional flavor, never the focus.`;
+  },
+
+  /* 存檔摘要 prompt(文字模型) */
+  saveSystem: `You are the memory system of a solo voice RPG for a Taiwanese English learner (CEFR A2). Read the session transcript and produce a save file. Return ONLY valid JSON, no markdown.`,
+  saveUser({adventure, prevSave, transcript}){
+    return `Adventure outline: ${JSON.stringify(adventure)}
+Previous save (empty if first session): ${prevSave? JSON.stringify(prevSave) : '(none)'}
+Session transcript (may be truncated in the middle if very long; GM: lines are the Game Master, ME: lines are the player):
+${transcript}
+Return ONLY valid JSON:
+{
+  "story_summary": "5-8 sentence recap of what happened, in simple A2 English (will be read aloud as the recap next session)",
+  "next_hook": "ONE short suspenseful English sentence to end the next recap on",
+  "current_position": "exact scene id + situation where the session stopped",
+  "npc_relations": [{"name":"","score":0,"status":"alive","notes":"what they remember about the player"}],
+  "story_flags": ["important choices the player made, as short statements"],
+  "inventory_gained": [],
+  "open_threads": ["unresolved foreshadowing or promises"],
+  "language_report": {
+    "did_well_zh": ["2-3 具體稱讚,引用玩家真的說過的句子,繁體中文說明"],
+    "fixes_zh": [{"said":"玩家原句","better":"正確說法","why_zh":"一句話中文解釋"}],
+    "patterns_zh": [{"pattern":"實用句型","example":"例句","usage_zh":"什麼時候用,中文說明"}]
+  }
+}
+Rules:
+- score is an integer from -5 to 5.
+- Merge with previous save: carry forward old npc_relations and story_flags, update scores based on this session's events.
+- Relationship score changes must be justified by actual transcript events.
+- language_report: pick the 3-5 MOST frequent or most important errors only. Base everything on the player's real ME: lines. Be encouraging.`;
+  },
+
+  /* 單字解釋 prompt(便宜文字模型) */
+  vocabSystem: `You are a bilingual dictionary for a Taiwanese English learner (CEFR A2). Return ONLY valid JSON, no markdown.`,
+  vocabUser(term, sentence){
+    return `Word or phrase: "${term}"
+It appeared in this sentence from a fantasy adventure game: "${sentence}"
+Return ONLY valid JSON:
+{
+  "term": "the word/phrase, base form",
+  "ipa": "IPA pronunciation",
+  "pos": "part of speech, in Chinese e.g. 動詞",
+  "meaning_zh": "在這個句子裡的繁體中文意思(台灣用語)",
+  "examples": [{"en":"simple A2 example sentence","zh":"中文翻譯"},{"en":"second example","zh":"中文翻譯"}],
+  "collocations": ["2-3 common collocations or phrases with this word"]
+}`;
+  }
+};
+</script>
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════
+   API 層:錯誤翻譯、文字模型、圖像、Realtime(WebRTC GA)
+   ═══════════════════════════════════════════════════════ */
+function zhError(status, bodyText){
+  let code=''; try{ code = JSON.parse(bodyText)?.error?.code || JSON.parse(bodyText)?.error?.type || ''; }catch(e){}
+  if(status===401) return '❌ API 金鑰無效。請到「設定」重新貼上正確的 OpenAI API key。';
+  if(code==='insufficient_quota' || status===402) return '❌ OpenAI 帳戶餘額不足。請到 platform.openai.com → Billing 儲值後再試。';
+  if(status===429) return '⏳ 請求太頻繁或額度用盡,請稍候再試(429)。';
+  if(status===404) return '❌ 找不到模型。模型名稱可能已更新,請到「設定」修改模型名稱。';
+  if(status>=500) return '⚠️ OpenAI 伺服器暫時出錯,請稍候再試。';
+  return '⚠️ 請求失敗(' + status + '):' + (bodyText||'').slice(0,160);
+}
+async function apiFetch(url, opts){
+  let res;
+  try{ res = await fetch(url, opts); }
+  catch(e){ throw new Error('📡 連不上 OpenAI,請檢查網路連線後再試。'); }
+  if(!res.ok){ const t = await res.text().catch(()=> ''); throw new Error(zhError(res.status, t)); }
+  return res;
+}
+
+const API = {
+  headers(){ return { 'Authorization':'Bearer '+Store.apiKey(), 'Content-Type':'application/json' }; },
+
+  /* 文字模型:回傳 JSON 物件 */
+  async textJSON(model, system, user){
+    const res = await apiFetch('https://api.openai.com/v1/chat/completions', {
+      method:'POST', headers:this.headers(),
+      body: JSON.stringify({ model, response_format:{type:'json_object'},
+        messages:[{role:'system',content:system},{role:'user',content:user}] })
+    });
+    const j = await res.json();
+    return parseJSONLoose(j.choices?.[0]?.message?.content || '');
+  },
+
+  /* 圖像生成 → 壓縮成 JPEG dataURL(節省 localStorage 空間) */
+  async image(prompt){
+    const s = Store.settings();
+    const res = await apiFetch('https://api.openai.com/v1/images/generations', {
+      method:'POST', headers:this.headers(),
+      body: JSON.stringify({ model:s.imageModel, prompt, size:'1024x1024', quality:s.imageQuality, n:1 })
+    });
+    const j = await res.json();
+    const b64 = j.data?.[0]?.b64_json;
+    if(!b64){ const u=j.data?.[0]?.url; if(u) return u; throw new Error('⚠️ 圖像 API 未回傳圖片,請再試一次。'); }
+    return await new Promise((ok,bad)=>{
+      const img=new Image();
+      img.onload=()=>{ const c=document.createElement('canvas'); c.width=768; c.height=768;
+        c.getContext('2d').drawImage(img,0,0,768,768); ok(c.toDataURL('image/jpeg',0.72)); };
+      img.onerror=()=>bad(new Error('⚠️ 圖片解碼失敗'));
+      img.src='data:image/png;base64,'+b64;
+    });
+  }
+};
+
+/* ---------- Realtime(GA 介面:client_secrets + WebRTC calls) ---------- */
+const RT = {
+  pc:null, dc:null, mic:null, live:false,
+  onGmDelta:null, onGmDone:null, onPlayerLine:null, onState:null,
+
+  model(){
+    const s = Store.settings();
+    if(s.realtimeChoice==='mini') return s.realtimeMini;
+    if(s.realtimeChoice==='custom' && s.realtimeCustom.trim()) return s.realtimeCustom.trim();
+    return s.realtimeStandard;
+  },
+
+  async start(instructions){
+    const s = Store.settings();
+    /* 1. 麥克風 */
+    try{ this.mic = await navigator.mediaDevices.getUserMedia({audio:true}); }
+    catch(e){ throw new Error('🎤 無法取得麥克風。請在瀏覽器網址列旁允許麥克風權限,iPhone 請到「設定 → Safari → 麥克風」開啟後重試。'); }
+    /* 2. 臨時金鑰(session 設定在此注入) */
+    const secRes = await apiFetch('https://api.openai.com/v1/realtime/client_secrets', {
+      method:'POST', headers:API.headers(),
+      body: JSON.stringify({ session:{
+        type:'realtime', model:this.model(), instructions,
+        audio:{
+          input:{ transcription:{ model:'gpt-4o-mini-transcribe' }, turn_detection:{ type:'semantic_vad' } },
+          output:{ voice: s.voice }
+        }
+      }})
+    });
+    const sec = await secRes.json();
+    const ek = sec.value || sec.client_secret?.value;
+    if(!ek) throw new Error('⚠️ 無法建立語音連線憑證,請稍候再試。');
+    /* 3. WebRTC */
+    this.pc = new RTCPeerConnection();
+    this.pc.ontrack = ev => { $('#gmAudio').srcObject = ev.streams[0]; };
+    this.mic.getTracks().forEach(t => this.pc.addTrack(t, this.mic));
+    this.dc = this.pc.createDataChannel('oai-events');
+    this.dc.onmessage = ev => { try{ this.handle(JSON.parse(ev.data)); }catch(e){} };
+    this.pc.onconnectionstatechange = () => {
+      const st = this.pc?.connectionState;
+      if(st==='connected'){ this.live=true; this.onState?.('live'); }
+      else if(st==='disconnected' || st==='failed' || st==='closed'){
+        if(this.live){ this.live=false; this.onState?.('lost'); }
+      }
+    };
+    const offer = await this.pc.createOffer();
+    await this.pc.setLocalDescription(offer);
+    const sdpRes = await apiFetch('https://api.openai.com/v1/realtime/calls?model='+encodeURIComponent(this.model()), {
+      method:'POST', headers:{ 'Authorization':'Bearer '+ek, 'Content-Type':'application/sdp' },
+      body: offer.sdp
+    });
+    const answer = await sdpRes.text();
+    await this.pc.setRemoteDescription({ type:'answer', sdp:answer });
+  },
+
+  handle(msg){
+    const t = msg.type || '';
+    if(t==='response.output_audio_transcript.delta' || t==='response.audio_transcript.delta'){
+      this.onGmDelta?.(msg.delta || '');
+    } else if(t==='response.output_audio_transcript.done' || t==='response.audio_transcript.done'){
+      this.onGmDone?.(msg.transcript || '');
+    } else if(t==='conversation.item.input_audio_transcription.completed'){
+      const tx = (msg.transcript||'').trim();
+      if(tx) this.onPlayerLine?.(tx);
+    } else if(t==='error'){
+      const m = msg.error?.message || '';
+      if(/quota|billing/i.test(m)) toast('❌ OpenAI 餘額不足,語音將中斷。');
+      else toast('⚠️ 語音服務回報錯誤:'+m.slice(0,120));
+    }
+  },
+
+  /* 用文字幫玩家說一句話(求救鈕) */
+  say(text){
+    if(!this.dc || this.dc.readyState!=='open') return false;
+    this.dc.send(JSON.stringify({ type:'conversation.item.create',
+      item:{ type:'message', role:'user', content:[{type:'input_text', text}] } }));
+    this.dc.send(JSON.stringify({ type:'response.create' }));
+    return true;
+  },
+
+  stop(){
+    this.live=false;
+    try{ this.dc?.close(); }catch(e){}
+    try{ this.pc?.close(); }catch(e){}
+    try{ this.mic?.getTracks().forEach(t=>t.stop()); }catch(e){}
+    this.pc=this.dc=this.mic=null;
+    const a=$('#gmAudio'); if(a) a.srcObject=null;
+  }
+};
+</script>
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════
+   UI 與遊戲流程
+   ═══════════════════════════════════════════════════════ */
+
+/* ---------- 分頁切換 ---------- */
+$$('#tabbar button').forEach(b=>b.addEventListener('click',()=>{
+  $$('#tabbar button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  $('#page-'+b.dataset.tab).classList.add('active');
+  ({adventure:renderLobby, character:renderCharacter, vocab:renderVocab,
+    records:renderRecords, settings:renderSettings})[b.dataset.tab]();
+}));
+
+/* ---------- 通用彈窗 ---------- */
+function openModal(html, dismissable=true){
+  const m=$('#modal'), s=$('#modalSheet');
+  s.innerHTML = (dismissable? '<button class="sheetClose" onclick="closeModal()">✕</button>' : '') + html;
+  m.classList.add('on');
+  m.onclick = dismissable? (e=>{ if(e.target===m) closeModal(); }) : null;
+}
+function closeModal(){ $('#modal').classList.remove('on'); }
+
+/* ═══════════ 角色 ═══════════ */
+function renderCharacter(){
+  const c = Store.get(LS.char);
+  const area = $('#charArea');
+  if(!c){ area.innerHTML = charCreatorHTML(); bindCharCreator(); return; }
+  const p = CLASS_PRESETS[c.classKey];
+  area.innerHTML = `
+    <div class="card" style="text-align:center">
+      <div style="font-size:42px">${p.ico}</div>
+      <h3 style="font-size:20px">${esc(c.name)}</h3>
+      <div class="muted">${p.en} ${p.zh}・Level 1</div>
+      <div class="statGrid">
+        <div class="stat"><div class="v">${p.hp}</div><div class="k">HP 生命值</div></div>
+        <div class="stat"><div class="v">${p.ac}</div><div class="k">AC 防禦等級</div></div>
+        <div class="stat"><div class="v">${p.atk}</div><div class="k">Attack 攻擊加值</div></div>
+        <div class="stat"><div class="v" style="font-size:13px;line-height:2">${p.skills.map(s=>s[0].split(' ')[0]+' '+s[1]).join('<br>')}</div><div class="k">Skills 技能</div></div>
+      </div>
+      <div class="divider"></div>
+      <p style="font-size:14px">🗡️ ${esc(p.weapon)}</p>
+      <p class="muted" style="margin-top:8px;font-style:italic">"${esc(p.bg_en)}"<br>${esc(p.bg_zh)}</p>
+    </div>
+    <button class="btn ghost full" id="btnRecreate">重新創建角色</button>
+    <p class="muted" style="margin-top:8px;text-align:center">⚠️ 重新創角會清除目前的冒險與存檔</p>`;
+  $('#btnRecreate').onclick = ()=> openModal(`
+    <h3>重新創建角色?</h3>
+    <p class="muted">目前的冒險大綱、存檔進度、NPC 關係都會被清除(冒險紀錄與學習簿會保留)。</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn danger" onclick="Store.del(LS.char);Store.del(LS.adv);Store.del(LS.save);closeModal();renderCharacter();renderLobby();">確定清除並重創</button>
+      <button class="btn ghost" onclick="closeModal()">取消</button>
+    </div>`);
+}
+function charCreatorHTML(){
+  return `<div class="card"><h3>選擇你的職業(1 of 4)</h3>
+    <div class="classGrid">${Object.entries(CLASS_PRESETS).map(([k,p])=>`
+      <button class="classCard" data-k="${k}">
+        <div class="ico">${p.ico}</div><h4>${p.en}</h4><div class="zh">${p.zh}</div>
+        <div class="muted" style="margin-top:4px">HP ${p.hp}・AC ${p.ac}</div>
+      </button>`).join('')}
+    </div>
+    <div id="classDetail" style="margin-top:12px"></div>
+    <div class="field" style="margin-top:12px"><label>角色名字(英文,GM 會叫這個名字)</label>
+      <input id="charName" maxlength="20" placeholder="例如:Aria、Ken、Rowan"></div>
+    <button class="btn full" id="btnCreateChar" disabled>建立角色,踏上冒險 ⚔️</button>
+  </div>`;
+}
+function bindCharCreator(){
+  let sel=null;
+  const upd=()=>{ $('#btnCreateChar').disabled = !(sel && $('#charName').value.trim()); };
+  $$('.classCard').forEach(b=>b.onclick=()=>{
+    $$('.classCard').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); sel=b.dataset.k;
+    const p=CLASS_PRESETS[sel];
+    $('#classDetail').innerHTML = `<div class="muted">🗡️ ${esc(p.weapon)}<br>技能:${p.skills.map(s=>s[0]+' '+s[1]).join('、')}<br><i>"${esc(p.bg_en)}"</i> — ${esc(p.bg_zh)}</div>`;
+    upd();
+  });
+  $('#charName').oninput = upd;
+  $('#btnCreateChar').onclick = ()=>{
+    const p=CLASS_PRESETS[sel];
+    Store.set(LS.char, { name:$('#charName').value.trim(), classKey:sel, class_en:p.en,
+      hp:p.hp, ac:p.ac, attack_bonus:p.atk, skills:p.skills.map(s=>s[0]+' '+s[1]),
+      weapon:p.weapon, background:p.bg_en });
+    toast('🎉 角色建立完成!到「冒險」分頁開始吧');
+    renderCharacter(); renderLobby();
+  };
+}
+
+/* ═══════════ 冒險大廳 ═══════════ */
+let pickedTheme = null;
+function renderLobby(){
+  const area=$('#advLobby');
+  const c=Store.get(LS.char), adv=Store.get(LS.adv), save=Store.get(LS.save);
+  if(!Store.apiKey()){ area.innerHTML=`<div class="card"><h3>先完成設定</h3><p class="muted">需要先貼上你的 OpenAI API key 才能開始。</p><button class="btn full" onclick="showOnboarding()">貼上 API Key</button></div>`; return; }
+  if(!c){ area.innerHTML=`<div class="card"><h3>第一步:創建角色</h3><p class="muted">選一個職業、取個名字,只要 30 秒。</p><button class="btn full" onclick="gotoTab('character')">🧝 去創建角色</button></div>`; return; }
+  let html='';
+  if(adv && save){
+    html += `<div class="card"><h3>📜 ${esc(adv.title)}</h3>
+      <p class="muted">${esc(save.current_position||'冒險進行中')}</p>
+      <p class="muted" style="margin-top:6px">${(save.story_flags||[]).slice(-2).map(f=>'<span class="tag">'+esc(f)+'</span>').join('')}</p>
+      <button class="btn full" style="margin-top:10px" onclick="continueAdventure()">▶️ 繼續冒險(GM 會先前情提要)</button>
+    </div>`;
+  } else if(adv){
+    html += `<div class="card"><h3>📜 ${esc(adv.title)}</h3>
+      <p class="muted">${esc(adv.hook_zh||'')}</p>
+      <button class="btn full" style="margin-top:10px" onclick="connectSession()">🎙️ 開始語音冒險</button>
+    </div>`;
+  }
+  html += `<div class="card"><h3>${adv? '開始全新冒險(捨棄目前進度)' : '開始新冒險'}</h3>
+    <div class="themeGrid">
+      <button data-t="classic"><span class="ico">🏰</span>奇幻經典</button>
+      <button data-t="mystery"><span class="ico">🕯️</span>懸疑調查</button>
+      <button data-t="random"><span class="ico">🎲</span>隨機</button>
+    </div>
+    <button class="btn full" id="btnNewAdv" disabled>✨ 生成冒險劇本</button>
+    <p class="muted" style="margin-top:8px">劇本由文字模型生成(費用極低),語音連線才開始按分鐘計費。建議單場 20–30 分鐘。</p>
+  </div>`;
+  area.innerHTML = html;
+  pickedTheme=null;
+  $$('#advLobby .themeGrid button').forEach(b=>b.onclick=()=>{
+    $$('#advLobby .themeGrid button').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel'); pickedTheme=b.dataset.t; $('#btnNewAdv').disabled=false;
+  });
+  $('#btnNewAdv').onclick=()=> startNewAdventure();
+}
+function gotoTab(t){ $(`#tabbar button[data-tab="${t}"]`).click(); }
+
+const THEME_TEXT = { classic:'Classic high fantasy: castles, forests, goblins, ancient magic',
+  mystery:'Mystery investigation: a small town, strange events, clues and suspects, light supernatural',
+  random:'Designer\'s choice - surprise the player with any fun, fresh fantasy theme' };
+
+async function startNewAdventure(){
+  const c=Store.get(LS.char);
+  const oldSave=Store.get(LS.save);
+  const world = oldSave? { npc_relations:oldSave.npc_relations, story_flags:oldSave.story_flags, open_threads:oldSave.open_threads } : null;
+  busy('🖋️ 正在為你撰寫冒險劇本…(約 10–20 秒)');
+  try{
+    const s=Store.settings();
+    const adv = await API.textJSON(s.textModel, Prompts.outlineSystem, Prompts.outlineUser({theme:THEME_TEXT[pickedTheme]||THEME_TEXT.random, character:c, world}));
+    if(!adv.title || !Array.isArray(adv.scenes) || !adv.scenes.length) throw new Error('⚠️ 劇本格式不完整,請再按一次生成。');
+    Store.set(LS.adv, adv); Store.del(LS.save);
+    busy(false);
+    openModal(`<h3>📜 ${esc(adv.title)}</h3>
+      <p style="font-family:'Crimson Pro',serif;font-size:16px">${esc(adv.hook)}</p>
+      <p class="muted" style="margin-top:6px">${esc(adv.hook_zh||'')}</p>
+      <div class="divider"></div>
+      <p style="font-size:14px">🧑‍🤝‍🧑 旅伴:<b style="color:var(--gold)">${esc(adv.companion?.name||'?')}</b>(${esc(adv.companion?.ancestry||'')} ${esc(adv.companion?.class||'')})<br>
+      <span class="muted">${esc(adv.companion?.personality||'')}</span></p>
+      <p class="muted" style="margin-top:6px">共 ${adv.scenes.length} 個場景。準備好就開始語音冒險!</p>
+      <button class="btn full" style="margin-top:12px" onclick="closeModal();connectSession()">🎙️ 開始語音冒險</button>`);
+    renderLobby();
+  }catch(e){ busy(false); toast(e.message); }
+}
+
+/* ═══════════ 語音場次 ═══════════ */
+const Session = {
+  active:false, seconds:0, timerH:null, warned:false,
+  entries:[], gmBuf:'', gmEl:null, images:0,
+  combat:{ on:false, php:0, pmax:0, ac:0, enemies:[] }
+};
+window.Session = Session;
+
+function transcriptText(maxLen=24000){
+  let t = Session.entries.filter(e=>e.who==='gm'||e.who==='me')
+    .map(e=>(e.who==='gm'?'GM: ':'ME: ')+e.text).join('\n');
+  if(t.length>maxLen){
+    t = t.slice(0, maxLen*0.45) + '\n...(中段逐字稿已截斷 transcript truncated)...\n' + t.slice(-maxLen*0.45);
+  }
+  return t;
+}
+
+async function connectSession(resumeTail){
+  const adv=Store.get(LS.adv), save=Store.get(LS.save), c=Store.get(LS.char);
+  if(!adv || !c){ toast('請先創角並生成冒險劇本'); return; }
+  busy('🎙️ 正在建立語音連線…');
+  try{
+    RT.onGmDelta = d => gmDelta(d);
+    RT.onGmDone  = t => gmDone(t);
+    RT.onPlayerLine = t => addLine('me', t);
+    RT.onState = st => {
+      const dot=$('#connDot');
+      if(st==='live'){ dot.className='live'; $('#btnReconnect').style.display='none'; }
+      else if(st==='lost'){ dot.className='bad'; $('#btnReconnect').style.display=''; toast('🔌 語音連線中斷。可按「重新連線」繼續,劇情不會遺失。',5000); }
+    };
+    await RT.start(Prompts.gm({adventure:adv, save, character:c, resumeTail}));
+    busy(false);
+    openLive(adv, !resumeTail);
+  }catch(e){ busy(false); RT.stop(); toast(e.message, 6000); }
+}
+
+function openLive(adv, fresh){
+  $('#liveTitle').textContent = adv.title;
+  const comp=adv.companion;
+  if(comp?.name){ $('#companionChip').style.display='flex'; $('#companionName').textContent = comp.name+'('+(comp.ancestry||'')+' '+(comp.class||'')+')'; }
+  if(fresh){
+    Session.entries=[]; Session.seconds=0; Session.images=0; Session.warned=false;
+    $('#scroll').innerHTML='<div id="scrollHint">🎧 建議戴耳機。GM 開口後逐字稿會出現在這裡;長按英文字詞可查詢。</div>';
+    const c=Store.get(LS.char);
+    Session.combat={ on:false, php:c.hp, pmax:c.hp, ac:c.ac, enemies:[] };
+    renderCombat();
+  }
+  $('#connDot').className='';
+  $('#liveView').classList.add('on');
+  clearInterval(Session.timerH);
+  Session.active=true;
+  Session.timerH=setInterval(()=>{
+    Session.seconds++; $('#timer').textContent=fmtTime(Session.seconds);
+    if(Session.seconds%12===0) saveBuffer();
+    if(!Session.warned && Session.seconds>=1500){ Session.warned=true; toast('⏰ 已進行 25 分鐘。Realtime 按分鐘計費,建議找個段落收尾囉!',6000); }
+  },1000);
+}
+
+function saveBuffer(){
+  if(!Session.active || !Session.entries.length) return;
+  Store.set(LS.buffer,{ ts:Date.now(), seconds:Session.seconds, entries:Session.entries });
+}
+
+/* --- 逐字稿 --- */
+function nearBottom(){ const s=$('#scroll'); return s.scrollHeight - s.scrollTop - s.clientHeight < 140; }
+function scrollDown(){ const s=$('#scroll'); s.scrollTop=s.scrollHeight; }
+function addLine(who, text, extra){
+  $('#scrollHint')?.remove();
+  const stick=nearBottom();
+  const div=document.createElement('div');
+  div.className='line '+who;
+  if(who==='img'){
+    div.innerHTML=`<img src="${text}" alt="scene"><div class="imgCap">🎨 ${esc(extra||'')}</div>`;
+    Session.entries.push({who:'img', text, cap:extra});
+  }else{
+    div.innerHTML=`<div class="who">${who==='gm'?'GM':who==='me'?'YOU':''}</div><div class="en">${esc(text)}</div>`;
+    if(who==='sys') div.innerHTML=`<div>${esc(text)}</div>`;
+    Session.entries.push({who, text});
+  }
+  $('#scroll').appendChild(div);
+  if(stick) scrollDown();
+  return div;
+}
+function gmDelta(d){
+  $('#scrollHint')?.remove();
+  const stick=nearBottom();
+  if(!Session.gmEl){
+    Session.gmBuf='';
+    Session.gmEl=document.createElement('div');
+    Session.gmEl.className='line gm';
+    Session.gmEl.innerHTML='<div class="who">GM</div><div class="en"></div>';
+    $('#scroll').appendChild(Session.gmEl);
+  }
+  Session.gmBuf+=d;
+  Session.gmEl.querySelector('.en').textContent=Session.gmBuf;
+  if(stick) scrollDown();
+}
+function gmDone(full){
+  const text=(full||Session.gmBuf||'').trim();
+  if(Session.gmEl){ Session.gmEl.querySelector('.en').textContent=text; Session.gmEl=null; }
+  if(text){ Session.entries.push({who:'gm', text}); detectCombat(text); }
+  Session.gmBuf='';
+}
+
+/* --- 戰鬥面板 --- */
+const NUMW='(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)';
+function detectCombat(text){
+  let m, changed=false;
+  const reYouLose=new RegExp('you (?:lose|take) '+NUMW+' (?:hp|hit points|damage)','i');
+  const reYouHeal=new RegExp('you (?:heal|regain|recover) '+NUMW,'i');
+  const reEnemy=new RegExp('the ([a-z][a-z \\-\']{1,24}?) (?:loses|takes) '+NUMW+' (?:hp|hit points|damage)','i');
+  if(m=text.match(reYouLose)){ ensureCombat(); Session.combat.php=Math.max(0,Session.combat.php-wordToNum(m[1])); changed=true; }
+  if(m=text.match(reYouHeal)){ ensureCombat(); Session.combat.php=Math.min(Session.combat.pmax,Session.combat.php+wordToNum(m[1])); changed=true; }
+  if(m=text.match(reEnemy)){
+    ensureCombat();
+    const name=m[1].trim(), dmg=wordToNum(m[2]);
+    let e=Session.combat.enemies.find(x=>x.name.toLowerCase().includes(name.toLowerCase())||name.toLowerCase().includes(x.name.toLowerCase()));
+    if(!e){ e=addEnemy(name, guessEnemyHP(name)); }
+    e.hp=Math.max(0,e.hp-dmg); changed=true;
+  }
+  if(changed){ renderCombat(); toast('⚔️ 已依 GM 敘述自動同步 HP(可用 ＋/− 修正)',2200); }
+}
+function guessEnemyHP(name){
+  const adv=Store.get(LS.adv);
+  for(const sc of adv?.scenes||[]){
+    if(sc.danger && sc.danger.name && (sc.danger.name.toLowerCase().includes(name.toLowerCase())||name.toLowerCase().includes(sc.danger.name.toLowerCase())))
+      return sc.danger.hp||15;
+  }
+  return 15;
+}
+function ensureCombat(){ if(!Session.combat.on){ Session.combat.on=true; $('#combat').classList.add('on'); } }
+function addEnemy(name, hp){ const e={name, hp, max:hp}; Session.combat.enemies.push(e); return e; }
+function renderCombat(){
+  const c=Session.combat;
+  $('#combat').classList.toggle('on', c.on);
+  const row=(nm,hp,max,cls,idx)=>`
+    <div class="hpRow">
+      <div class="nm">${esc(nm)}</div>
+      <div class="hpBarWrap"><div class="hpBar ${cls}" style="width:${max?Math.round(100*hp/max):0}%"></div></div>
+      <div class="val">${hp}/${max}</div>
+      <div class="hpBtns"><button onclick="hpAdj(${idx},-1)">−</button><button onclick="hpAdj(${idx},1)">＋</button></div>
+    </div>`;
+  $('#combatRows').innerHTML =
+    row('🧝 你(AC '+c.ac+')', c.php, c.pmax, '', -1) +
+    c.enemies.map((e,i)=>row('👹 '+e.name, e.hp, e.max, 'enemy', i)).join('');
+}
+function hpAdj(idx, d){
+  const c=Session.combat;
+  if(idx<0){ c.php=Math.max(0,Math.min(c.pmax,c.php+d)); }
+  else{ const e=c.enemies[idx]; e.hp=Math.max(0,Math.min(e.max,e.hp+d)); }
+  renderCombat();
+}
+$('#btnCombatToggle').onclick=()=>{ Session.combat.on=!Session.combat.on; renderCombat(); };
+$('#btnCombatClose').onclick=()=>{ Session.combat.on=false; renderCombat(); };
+$('#btnAddEnemy').onclick=()=>{
+  openModal(`<h3>加入敵人</h3>
+    <div class="field"><label>名稱(英文)</label><input id="enName" placeholder="goblin"></div>
+    <div class="field"><label>HP</label><input id="enHP" type="number" value="15"></div>
+    <button class="btn full" onclick="(function(){const n=document.getElementById('enName').value.trim()||'enemy';addEnemy(n,parseInt(document.getElementById('enHP').value)||15);ensureCombat();renderCombat();closeModal();})()">加入</button>`);
+};
+
+/* --- 擲骰 --- */
+$$('.die').forEach(b=>b.onclick=()=>{
+  const d=parseInt(b.dataset.d), r=1+Math.floor(Math.random()*d);
+  const box=$('#rollResult');
+  box.style.display='block';
+  box.innerHTML=`<div class="num">🎲 d${d} → ${r}</div>
+    <div class="say">大聲用英文說:<b>"I rolled ${numEn(r)}!"</b></div>`;
+  clearTimeout(box._h); box._h=setTimeout(()=>box.style.display='none', 9000);
+});
+
+/* --- 求救鈕 --- */
+$('#btnHelp').onclick=()=>{
+  const phrase='Can you repeat that slowly and more simply, please?';
+  if(RT.say(phrase)){ addLine('me', phrase); }
+  else toast('目前未連線');
+};
+
+/* --- 重新連線 --- */
+$('#btnReconnect').onclick=async()=>{
+  RT.stop();
+  const tail=transcriptText().slice(-1200);
+  await connectSession(tail||undefined);
+};
+
+/* --- 生成畫面 --- */
+$('#btnImage').onclick=()=>{
+  const adv=Store.get(LS.adv);
+  const opts=Object.entries(adv?.image_prompts||{});
+  openModal(`<h3>🎨 生成場景畫面</h3>
+    <p class="muted">圖像會另外計費(依設定的品質)。選擇要畫的內容:</p>
+    ${opts.map(([k,v],i)=>`<button class="btn ghost full" style="margin-top:8px;text-align:left" onclick="genImage(${i})">🖼️ ${esc(k)}:${esc(String(v).slice(0,60))}…</button>`).join('')}
+    <button class="btn ghost full" style="margin-top:8px" onclick="genImage(-1)">✨ 根據最近的劇情對話作畫</button>`);
+};
+async function genImage(idx){
+  closeModal();
+  const adv=Store.get(LS.adv);
+  let prompt, cap;
+  if(idx>=0){ const [k,v]=Object.entries(adv.image_prompts||{})[idx]; prompt=v; cap=k; }
+  else{
+    const recent=Session.entries.filter(e=>e.who==='gm').slice(-3).map(e=>e.text).join(' ').slice(0,380);
+    prompt=recent+', warm fantasy illustration, parchment tones, soft candlelight'; cap='最近劇情';
+  }
+  busy('🎨 正在作畫…(約 15–40 秒)');
+  try{ const url=await API.image(prompt); busy(false); addLine('img', url, cap); saveBuffer(); }
+  catch(e){ busy(false); toast(e.message,5000); }
+}
+
+/* --- 結束場次:存檔摘要 + 學習回饋 --- */
+$('#btnEndSession').onclick=()=>{
+  openModal(`<h3>結束本次冒險?</h3>
+    <p class="muted">結束後會:1) 中斷語音 2) 由 AI 濃縮存檔(下次可接續)3) 產生本場繁體中文學習回饋。</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="closeModal();endSession()">✅ 結束並存檔</button>
+      <button class="btn ghost" onclick="closeModal()">繼續玩</button>
+    </div>`);
+};
+async function endSession(){
+  RT.stop(); clearInterval(Session.timerH); Session.active=false;
+  const adv=Store.get(LS.adv), prev=Store.get(LS.save);
+  const dur=Session.seconds, entries=Session.entries.slice();
+  if(!entries.some(e=>e.who==='me'||e.who==='gm')){
+    Store.del(LS.buffer); $('#liveView').classList.remove('on'); renderLobby(); return;
+  }
+  await summarizeAndStore(adv, prev, entries, dur);
+}
+async function summarizeAndStore(adv, prev, entries, dur){
+  busy('📜 正在濃縮本場冒險、撰寫學習回饋…');
+  const tText = entries.filter(e=>e.who==='gm'||e.who==='me').map(e=>(e.who==='gm'?'GM: ':'ME: ')+e.text).join('\n');
+  const tTrim = tText.length>24000? tText.slice(0,11000)+'\n...(truncated)...\n'+tText.slice(-11000) : tText;
+  let save=null, ok=false;
+  try{
+    const s=Store.settings();
+    save = await API.textJSON(s.textModel, Prompts.saveSystem, Prompts.saveUser({adventure:adv, prevSave:prev, transcript:tTrim}));
+    Store.set(LS.save, save); ok=true;
+  }catch(e){ toast('⚠️ 存檔摘要失敗:'+e.message, 6000); }
+  const sessions=Store.get(LS.sessions, []);
+  sessions.push({ id:Date.now(), date:Date.now(), duration:dur, title:adv?.title||'冒險',
+    entries, report: ok? save.language_report : null });
+  Store.set(LS.sessions, sessions);
+  Store.del(LS.buffer);
+  busy(false);
+  $('#liveView').classList.remove('on');
+  renderLobby(); renderRecords();
+  if(ok) showFeedback(save.language_report, dur);
+  else openModal(`<h3>已保留逐字稿</h3><p class="muted">學習回饋沒有產生成功,逐字稿已存入「紀錄」。你可以稍後在該場紀錄裡按「重新產生回饋」。</p><button class="btn full" onclick="closeModal()">好</button>`);
+}
+function showFeedback(r, dur){
+  if(!r){ return; }
+  openModal(`<h3>🏆 本場學習回饋${dur?'('+fmtTime(dur)+')':''}</h3>
+    <div class="feedbackBlock"><h4>👏 講得好的地方</h4>
+      ${(r.did_well_zh||[]).map(x=>`<div class="fixItem">${esc(x)}</div>`).join('')}</div>
+    <div class="feedbackBlock"><h4>✏️ 修正建議</h4>
+      ${(r.fixes_zh||[]).map(f=>`<div class="fixItem"><span class="bad">${esc(f.said)}</span><br><span class="good">→ ${esc(f.better)}</span><br><span class="muted">${esc(f.why_zh)}</span></div>`).join('')}</div>
+    <div class="feedbackBlock"><h4>💬 建議句型</h4>
+      ${(r.patterns_zh||[]).map(p=>`<div class="fixItem"><b style="color:var(--gold)">${esc(p.pattern)}</b><br><span style="font-family:'Crimson Pro',serif">${esc(p.example)}</span><br><span class="muted">${esc(p.usage_zh)}</span></div>`).join('')}</div>
+    <button class="btn full" onclick="closeModal()">收下,繼續努力!</button>`);
+}
+function continueAdventure(){ connectSession(); }
+</script>
+<script>
+'use strict';
+/* ═══════════ 選字查詢 + 學習簿 ═══════════ */
+let selInfo=null;
+document.addEventListener('selectionchange', ()=>{
+  const sel=window.getSelection();
+  const chip=$('#lookupChip');
+  if(!sel || sel.isCollapsed){ chip.style.display='none'; selInfo=null; return; }
+  const text=sel.toString().trim();
+  if(!text || text.length>40 || !/[a-zA-Z]/.test(text)){ chip.style.display='none'; selInfo=null; return; }
+  const node=sel.anchorNode;
+  if(!node || !$('#scroll')?.contains(node.nodeType===3? node.parentNode : node)){ chip.style.display='none'; selInfo=null; return; }
+  const sentence=(node.textContent||'').trim().slice(0,220);
+  selInfo={term:text, sentence};
+  try{
+    const rect=sel.getRangeAt(0).getBoundingClientRect();
+    chip.style.display='block';
+    chip.style.left=Math.max(8, Math.min(window.innerWidth-140, rect.left+rect.width/2-60))+'px';
+    chip.style.top=Math.max(8, rect.top-46)+'px';
+  }catch(e){}
+});
+$('#lookupChip').addEventListener('click', async ()=>{
+  if(!selInfo) return;
+  const {term, sentence}=selInfo;
+  $('#lookupChip').style.display='none';
+  window.getSelection()?.removeAllRanges();
+  openModal(`<h3>📖 ${esc(term)}</h3><p class="muted">查詢中…</p>`);
+  try{
+    const s=Store.settings();
+    const d=await API.textJSON(s.vocabModel, Prompts.vocabSystem, Prompts.vocabUser(term, sentence));
+    d.source=sentence; d.saved_at=Date.now();
+    openModal(vocabDetailHTML(d) + `
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btnSaveVocab">💾 存入學習簿</button>
+        <button class="btn ghost" onclick="speak('${esc(d.term).replace(/'/g,"\\'")}')">🔊 朗讀</button>
+      </div>`);
+    $('#btnSaveVocab').onclick=()=>{
+      const v=Store.get(LS.vocab,[]);
+      v.unshift(d); Store.set(LS.vocab,v);
+      toast('✅ 已存入學習簿'); closeModal(); renderVocab();
+    };
+  }catch(e){ openModal(`<h3>📖 ${esc(term)}</h3><p class="muted">${esc(e.message)}</p>`); }
+});
+function vocabDetailHTML(d){
+  return `<h3 style="font-family:'Crimson Pro',serif">${esc(d.term)} <span class="ipa" style="font-size:14px;color:var(--dim)">${esc(d.ipa||'')}</span></h3>
+    <p><span class="tag">${esc(d.pos||'')}</span> ${esc(d.meaning_zh||'')}</p>
+    ${(d.examples||[]).map(x=>`<div class="exRow"><div class="en">• ${esc(x.en)}</div><div class="zh">${esc(x.zh)}</div></div>`).join('')}
+    ${d.collocations?.length? `<p class="muted" style="margin-top:6px">常見搭配:${d.collocations.map(esc).join('、')}</p>`:''}
+    ${d.source? `<div class="src" style="font-size:12.5px;color:var(--dim);border-left:2px solid var(--line);padding-left:8px;margin-top:10px;font-style:italic">出處:${esc(d.source)}</div>`:''}`;
+}
+function speak(text){
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; u.rate=0.9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){ toast('此瀏覽器不支援朗讀'); }
+}
+function renderVocab(){
+  const v=Store.get(LS.vocab,[]);
+  $('#vocabCount').textContent=v.length? v.length+' 個字詞':'';
+  $('#vocabList').innerHTML = v.length? v.map((d,i)=>`
+    <div class="vocabCard">
+      <div><span class="term">${esc(d.term)}</span><span class="ipa">${esc(d.ipa||'')}</span></div>
+      <div style="font-size:14px;margin-top:2px"><span class="tag">${esc(d.pos||'')}</span>${esc(d.meaning_zh||'')}</div>
+      ${(d.examples||[]).slice(0,2).map(x=>`<div class="exRow"><div class="en">• ${esc(x.en)}</div><div class="zh">${esc(x.zh)}</div></div>`).join('')}
+      ${d.source? `<div class="src">${esc(d.source)}</div>`:''}
+      <div class="ops">
+        <button class="btn ghost sm" onclick="speak('${esc(d.term).replace(/'/g,"\\'")}')">🔊 朗讀</button>
+        <button class="btn ghost sm" style="color:var(--ember);border-color:var(--ember)" onclick="delVocab(${i})">🗑️ 刪除</button>
+      </div>
+    </div>`).join('')
+  : `<div class="card" style="text-align:center"><p class="muted">還沒有收藏字詞。<br>冒險時,長按逐字稿裡的英文字詞 → 「📖 了解更多」→ 存入學習簿。</p></div>`;
+}
+function delVocab(i){ const v=Store.get(LS.vocab,[]); v.splice(i,1); Store.set(LS.vocab,v); renderVocab(); }
+
+/* ═══════════ 紀錄 ═══════════ */
+function renderRecords(){
+  const ss=Store.get(LS.sessions,[]).slice().reverse();
+  $('#recordList').innerHTML = ss.length? ss.map(s=>`
+    <div class="sessCard" onclick="openRecord(${s.id})">
+      <h4>📜 ${esc(s.title)}</h4>
+      <div class="meta">${fmtDate(s.date)}・時長 ${fmtTime(s.duration||0)}・${s.entries.filter(e=>e.who==='me').length} 句口說${s.report?'・含學習回饋':''}</div>
+    </div>`).join('')
+  : `<div class="card" style="text-align:center"><p class="muted">還沒有冒險紀錄。完成第一場冒險後,逐字稿與學習回饋會存在這裡。</p></div>`;
+}
+function openRecord(id){
+  const ss=Store.get(LS.sessions,[]);
+  const s=ss.find(x=>x.id===id); if(!s) return;
+  const lines=s.entries.map(e=>{
+    if(e.who==='img') return `<div class="line img"><img src="${e.text}" alt=""><div class="imgCap">🎨 ${esc(e.cap||'')}</div></div>`;
+    if(e.who==='sys') return '';
+    return `<div class="line ${e.who}"><div class="who">${e.who==='gm'?'GM':'YOU'}</div><div class="en">${esc(e.text)}</div></div>`;
+  }).join('');
+  openModal(`<h3>📜 ${esc(s.title)}</h3>
+    <p class="muted">${fmtDate(s.date)}・${fmtTime(s.duration||0)}</p>
+    ${s.report? `<button class="btn ghost full" style="margin:10px 0" onclick="showFeedback(reportOf(${s.id}))">🏆 查看學習回饋</button>`
+              : `<button class="btn ghost full" style="margin:10px 0" onclick="retryReport(${s.id})">♻️ 重新產生回饋</button>`}
+    <div class="divider"></div>
+    <div style="max-height:50dvh;overflow-y:auto">${lines}</div>
+    <button class="btn danger full" style="margin-top:12px" onclick="delRecord(${s.id})">🗑️ 刪除此場紀錄</button>`);
+}
+function reportOf(id){ return Store.get(LS.sessions,[]).find(x=>x.id===id)?.report || null; }
+async function retryReport(id){
+  const ss=Store.get(LS.sessions,[]); const s=ss.find(x=>x.id===id); if(!s) return;
+  closeModal(); busy('♻️ 重新產生學習回饋…');
+  try{
+    const adv=Store.get(LS.adv), prev=Store.get(LS.save);
+    const tText=s.entries.filter(e=>e.who==='gm'||e.who==='me').map(e=>(e.who==='gm'?'GM: ':'ME: ')+e.text).join('\n').slice(-22000);
+    const st=Store.settings();
+    const save=await API.textJSON(st.textModel, Prompts.saveSystem, Prompts.saveUser({adventure:adv, prevSave:prev, transcript:tText}));
+    s.report=save.language_report; Store.set(LS.sessions,ss);
+    if(!Store.get(LS.save)) Store.set(LS.save, save);
+    busy(false); showFeedback(s.report);
+  }catch(e){ busy(false); toast(e.message,5000); }
+}
+function delRecord(id){
+  const ss=Store.get(LS.sessions,[]).filter(x=>x.id!==id);
+  Store.set(LS.sessions,ss); closeModal(); renderRecords();
+}
+
+/* ═══════════ 設定 ═══════════ */
+function renderSettings(){
+  const s=Store.settings(), key=Store.apiKey();
+  $('#settingsArea').innerHTML=`
+    <div class="card"><h3>🔑 OpenAI API Key</h3>
+      <p class="muted">${key? '目前金鑰:'+esc(key.slice(0,7))+'••••••'+esc(key.slice(-4)) : '尚未設定'}</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" onclick="showOnboarding()">${key?'更換金鑰':'貼上金鑰'}</button>
+        ${key? '<button class="btn ghost sm" onclick="localStorage.removeItem(LS.key);renderSettings();renderLobby()">移除金鑰</button>':''}
+      </div>
+      <details style="margin-top:12px"><summary>如何申請 OpenAI API key?</summary>
+        <ol class="steps">
+          <li>前往 <a href="https://platform.openai.com" target="_blank" rel="noopener">platform.openai.com</a> 註冊/登入</li>
+          <li>左側選單 → <b>API keys</b> → <b>Create new secret key</b></li>
+          <li>複製以 <code>sk-</code> 開頭的金鑰(只會顯示一次)</li>
+          <li>到 <b>Settings → Billing</b> 儲值(建議先儲 5–10 美元)</li>
+          <li>回到本 App 貼上金鑰即可。金鑰只存在你的手機/瀏覽器,不會上傳到任何伺服器</li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="card"><h3>🎙️ 語音模型</h3>
+      <div class="field"><label>Realtime 模型(標準版演技較佳;mini 約便宜 3 倍)</label>
+        <select id="setRTChoice">
+          <option value="standard" ${s.realtimeChoice==='standard'?'selected':''}>標準版(${esc(s.realtimeStandard)})— 預設</option>
+          <option value="mini" ${s.realtimeChoice==='mini'?'selected':''}>Mini(${esc(s.realtimeMini)})— 省錢</option>
+          <option value="custom" ${s.realtimeChoice==='custom'?'selected':''}>自訂模型名稱</option>
+        </select></div>
+      <div class="field" id="rtCustomWrap" style="display:${s.realtimeChoice==='custom'?'block':'none'}"><label>自訂 Realtime 模型名稱</label>
+        <input id="setRTCustom" value="${esc(s.realtimeCustom)}" placeholder="例:gpt-realtime-2"></div>
+      <div class="field"><label>GM 聲音</label>
+        <select id="setVoice">${['marin','cedar','alloy','ash','ballad','coral','echo','sage','shimmer','verse'].map(v=>`<option ${s.voice===v?'selected':''}>${v}</option>`).join('')}</select></div>
+    </div>
+
+    <div class="card"><h3>🧠 文字/圖像模型(名稱可依 OpenAI 更新修改)</h3>
+      <div class="field"><label>劇本與存檔摘要模型</label><input id="setText" value="${esc(s.textModel)}"></div>
+      <div class="field"><label>單字解釋模型(用最便宜的即可)</label><input id="setVocabM" value="${esc(s.vocabModel)}"></div>
+      <div class="field"><label>圖像模型</label><input id="setImage" value="${esc(s.imageModel)}"></div>
+      <div class="field"><label>圖像品質(圖片為額外計費項目)</label>
+        <select id="setQuality">${['low','medium','high'].map(q=>`<option ${s.imageQuality===q?'selected':''}>${q}</option>`).join('')}</select></div>
+    </div>
+
+    <div class="card"><h3>💰 計費說明</h3>
+      <p class="muted">・語音跑團(Realtime)按通話用量計費:標準版約每分鐘 US$0.18–0.24,mini 約 $0.06–0.10。建議單場 20–30 分鐘。<br>
+      ・劇本生成、存檔摘要、單字查詢使用便宜文字模型,單次不到 1 美分。<br>
+      ・場景圖片為額外計費(low 品質最省)。<br>
+      ・實際價格以 OpenAI 官網為準;可在 platform.openai.com → Usage 查看用量。</p>
+    </div>
+
+    <div class="card"><h3>💾 備份</h3>
+      <p class="muted">角色、存檔、學習簿、紀錄全部存在此裝置的瀏覽器裡。換手機或清瀏覽器資料前請先匯出。</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" onclick="exportAll()">⬇️ 匯出 JSON 備份</button>
+        <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">⬆️ 匯入備份</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="card" style="border-color:var(--ember)"><h3 style="color:var(--ember)">☠️ 危險區</h3>
+      <button class="btn danger sm" onclick="confirmWipe()">清除本 App 所有資料</button>
+    </div>
+    <p class="muted" style="text-align:center;margin:6px 0 20px">Quest &amp; Speak v1.0・僅供個人英文學習使用</p>`;
+  const saveSet=()=>{
+    const cur=Store.settings();
+    cur.realtimeChoice=$('#setRTChoice').value;
+    cur.realtimeCustom=$('#setRTCustom')?.value.trim()||'';
+    cur.voice=$('#setVoice').value;
+    cur.textModel=$('#setText').value.trim()||DEFAULT_SETTINGS.textModel;
+    cur.vocabModel=$('#setVocabM').value.trim()||DEFAULT_SETTINGS.vocabModel;
+    cur.imageModel=$('#setImage').value.trim()||DEFAULT_SETTINGS.imageModel;
+    cur.imageQuality=$('#setQuality').value;
+    Store.set(LS.settings,cur);
+    $('#rtCustomWrap').style.display = cur.realtimeChoice==='custom'? 'block':'none';
+  };
+  $('#settingsArea').querySelectorAll('select,input:not(#importFile)').forEach(el=>el.addEventListener('change',saveSet));
+  $('#importFile').addEventListener('change', importAll);
+}
+function confirmWipe(){
+  openModal(`<h3>確定清除所有資料?</h3><p class="muted">角色、冒險、存檔、學習簿、紀錄與 API 金鑰都會刪除,無法復原。建議先匯出備份。</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn danger" onclick="Object.values(LS).forEach(k=>localStorage.removeItem(k));location.reload()">全部清除</button>
+      <button class="btn ghost" onclick="closeModal()">取消</button></div>`);
+}
+function exportAll(){
+  const data={_app:'quest-and-speak', _v:1, exported:Date.now()};
+  Object.entries(LS).forEach(([name,k])=>{ if(k!==LS.key) data[k]=Store.get(k); });
+  download('quest-and-speak-backup-'+new Date().toISOString().slice(0,10)+'.json', JSON.stringify(data,null,1));
+  toast('✅ 已匯出(不含 API 金鑰)');
+}
+function importAll(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(d._app!=='quest-and-speak') throw 0;
+      Object.values(LS).forEach(k=>{ if(k!==LS.key && d[k]!==undefined && d[k]!==null) Store.set(k,d[k]); });
+      toast('✅ 匯入完成'); setTimeout(()=>location.reload(),800);
+    }catch(e){ toast('❌ 這不是有效的備份檔'); }
+  };
+  r.readAsText(f);
+}
+
+/* ═══════════ 首次啟用(API Key) ═══════════ */
+function showOnboarding(){
+  openModal(`<h3>🔑 設定 OpenAI API Key</h3>
+    <p class="muted">本 App 直接用你自己的金鑰連 OpenAI,金鑰只儲存在這台裝置的瀏覽器,不經過任何第三方伺服器。</p>
+    <div class="field" style="margin-top:12px"><label>貼上你的 API key</label>
+      <input id="obKey" placeholder="sk-..." autocomplete="off"></div>
+    <button class="btn full" id="obGo">儲存並開始</button>
+    <details style="margin-top:14px"><summary>還沒有金鑰?申請教學(約 3 分鐘)</summary>
+      <ol class="steps">
+        <li>用瀏覽器開 <a href="https://platform.openai.com" target="_blank" rel="noopener">platform.openai.com</a>,註冊或登入</li>
+        <li>左側 <b>API keys</b> → <b>Create new secret key</b> → 複製 <code>sk-</code> 開頭的金鑰</li>
+        <li><b>Settings → Billing → Add payment details</b> 儲值(建議 5–10 美元就能玩很多場)</li>
+        <li>回來貼上金鑰即可</li>
+      </ol></details>`, !!Store.apiKey());
+  $('#obGo').onclick=()=>{
+    const k=$('#obKey').value.trim();
+    if(!/^sk-/.test(k)){ toast('金鑰格式看起來不對,應以 sk- 開頭'); return; }
+    Store.setApiKey(k); closeModal(); toast('✅ 金鑰已儲存');
+    renderLobby(); renderSettings();
+  };
+}
+
+/* ═══════════ 啟動 ═══════════ */
+function bootBufferCheck(){
+  const buf=Store.get(LS.buffer);
+  if(!buf || !buf.entries?.length) return;
+  const adv=Store.get(LS.adv);
+  openModal(`<h3>發現未結束的冒險</h3>
+    <p class="muted">上次的語音場次(${fmtTime(buf.seconds||0)},${fmtDate(buf.ts)})沒有正常結束。要現在補做存檔與學習回饋嗎?</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="bufSave">📜 產生存檔與回饋</button>
+      <button class="btn ghost" onclick="Store.del(LS.buffer);closeModal()">捨棄</button></div>`);
+  $('#bufSave').onclick=async()=>{
+    closeModal();
+    await summarizeAndStore(adv, Store.get(LS.save), buf.entries, buf.seconds||0);
+  };
+}
+window.addEventListener('load', ()=>{
+  if('serviceWorker' in navigator){ navigator.serviceWorker.register('./service-worker.js').catch(()=>{}); }
+  renderLobby();
+  if(!Store.apiKey()) showOnboarding();
+  else bootBufferCheck();
+});
+window.addEventListener('beforeunload', e=>{ if(Session.active){ saveBuffer(); e.preventDefault(); e.returnValue=''; } });
+</script>
+</body>
+</html>
